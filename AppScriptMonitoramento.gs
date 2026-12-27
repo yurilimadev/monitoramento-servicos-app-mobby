@@ -1,7 +1,6 @@
 const PROP_SPREADSHEET_ID = 'SPREADSHEET_ID';
 const SPREADSHEET_ID_PADRAO = '18zcBi2PG2-8R8F6fOLHbXnAJGQwLgJC181_md4nOPjo';
 const ABA_TRANSACOES = 'transacoes';
-const ABA_ETL = 'etl_protocolos';
 const HEADERS_PADRAO = [
   'codigo_unico',
   'dia_da_atualizacao',
@@ -18,16 +17,9 @@ const HEADERS_PADRAO = [
 function doPost(e) {
   try {
     const params = JSON.parse(e.postData.contents);
-    const acao = params.action || 'upsert';
-
-    let resultado;
-    if (acao === 'registrar_etl') {
-      resultado = registrarEtl();
-    } else {
-      const aba = params.target || ABA_TRANSACOES;
-      const sheet = garantirAba(aba);
-      resultado = upsertLinhas(sheet, params.data || []);
-    }
+    const aba = params.target || ABA_TRANSACOES;
+    const sheet = garantirAba(aba);
+    const resultado = upsertLinhas(sheet, params.data || []);
 
     return json({ success: true, ...resultado });
   } catch (err) {
@@ -113,38 +105,6 @@ function upsertLinhas(sheet, body) {
   });
 
   return { results };
-}
-
-function registrarEtl() {
-  const abaEtl = garantirAba(ABA_ETL);
-  const abaTransacoes = garantirAba(ABA_TRANSACOES);
-
-  const dadosEtl = abaEtl.getDataRange().getValues();
-  const headers = dadosEtl[0];
-  const idxCodigo = headers.indexOf('codigo_unico');
-
-  const dadosTrans = abaTransacoes.getDataRange().getValues();
-  const idxCodigoTrans = dadosTrans[0].indexOf('codigo_unico');
-  const codigosExistentes = new Set(dadosTrans.slice(1).map(r => r[idxCodigoTrans]));
-
-  const novasLinhas = [];
-  const results = dadosEtl.slice(1).map(r => {
-    const codigo = r[idxCodigo];
-    if (codigosExistentes.has(codigo)) {
-      return { codigo_unico: codigo, status: 'skipped' };
-    }
-    codigosExistentes.add(codigo);
-    novasLinhas.push(r);
-    return { codigo_unico: codigo, status: 'registered' };
-  });
-
-  if (novasLinhas.length > 0) {
-    abaTransacoes
-      .getRange(abaTransacoes.getLastRow() + 1, 1, novasLinhas.length, headers.length)
-      .setValues(novasLinhas);
-  }
-
-  return { results, criadas: novasLinhas.length, ignoradas: results.length - novasLinhas.length };
 }
 
 function removerAcentos(str) {
