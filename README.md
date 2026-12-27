@@ -87,7 +87,7 @@ src/
 
 ## Configuração local
 
-Crie um arquivo `.env.local` na raiz (não versionado). O `.env` é usado apenas pelo pipeline ETL/SMTP:
+Crie um arquivo `.env.local` na raiz (não versionado):
 
 ```env
 VITE_SHEETS_API_KEY=SUA_CHAVE
@@ -117,12 +117,9 @@ O script responsável pela escrita/upsert dos dados está em:
 - O ID da planilha vem de **Script Properties** (`SPREADSHEET_ID`) e cai no `SPREADSHEET_ID_PADRAO` do código se a propriedade não existir.
 - O `doGet` do Web App retorna um diagnóstico (`ok`, `spreadsheetId` e nomes/linhas das abas) sem expor dados.
 
-## Backup e monitoramento
+## Backup
 
-- **Health check diário** (`.github/workflows/healthcheck-planilha.yml`): valida leitura via Sheets API e escrita via Apps Script, gera CSVs de `transacoes`/`referencia_servicos`/`etl_protocolos` e publica como artifact (90 dias). Em falha, envia e-mail via SMTP.
-- **Snapshot do ETL**: cada execução salva o payload em `backup/etl-AAAA-MM-DD.json` e publica como artifact.
 - **Backup local**: baixe periodicamente o `.xlsx` da planilha e guarde fora do Drive (o repositório ignora `backup/` e `*.xlsx`).
-- Artifacts do GitHub expiram; para retenção longa, copie para um repositório privado ou storage externo.
 
 ## Versão
 
